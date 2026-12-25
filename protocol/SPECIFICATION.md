@@ -1,23 +1,25 @@
-# POCP v1 — registre et transferts
+# POCP v1 · Registry and transfers
 
-Règles validées le 20 décembre 2026, lot A, points 1 à 7 et 17. Le laboratoire emploie une hauteur H locale. Sur Bitcoin mainnet, H vaut 981 612 inclus.
+These rules were approved on December 20, 2026, in set A, items 1–7 and 17. Test environments use a local starting height H. Bitcoin mainnet uses **H = 981,612 inclusive**.
 
-## Origine
+## Origins and initialization
 
-Une origine est le programme témoin P2WPKH de 20 octets, identifié sur son réseau. Les laboratoires de même genèse se distinguent par leur identifiant partagé. Le registre conserve chaque origine initialisée, même détruite, tant que sa création reste sur la branche active. Le couple TXID et VOUT désigne sa position courante.
+An origin is a 20-byte P2WPKH witness program identified within its network. Test environments sharing the same genesis block use a separate scope identifier. The registry remembers each initialized origin, even after its asset is destroyed, as long as the initialization remains on the active chain. The pair `TXID:VOUT` identifies the output that carries a live asset.
 
-À partir de H inclus, une dépense valide peut initialiser une origine encore absente, même financée avant H. La transaction doit dépenser une seule entrée P2WPKH non porteuse, avoir une destination admissible en VOUT 0 et se terminer par le script exact `6a06504f43502a01`. Le score [v3](RARITY.md) calculé sur le programme d’origine doit atteindre 4 000 centièmes de bit. Ce score reste immuable.
+Starting at H, a valid spend may initialize an origin absent from the registry, even if the origin received funds before H. The transaction must spend exactly one P2WPKH input carrying no asset. It must have exactly two outputs, an eligible destination at VOUT 0 followed by the exact script `6a06504f43502a01`. The origin program must score at least 4,000 hundredths of a bit under the [v3 rarity rule](RARITY.md). That score is immutable.
 
-## Transfert et destruction
+## Transfers and destruction
 
-Une destruction explicite exige une entrée unique porteuse, éventuellement une sortie admissible de restitution, puis le script exact `6a06504f43502101`. Pour les deux opérations spéciales, le marqueur est l’unique OP_RETURN, en dernière position.
+An explicit burn requires a single input carrying an asset, an optional eligible return output and the exact final script `6a06504f43502101`. For both initialization and explicit burns, the marker must be the only OP_RETURN output and must come last.
 
-Dans tous les autres cas, y compris un marqueur répété, mal placé ou inconnu, appliquer le transfert ordinaire. Associer les entrées porteuses dans leur ordre aux sorties par VOUT croissant. Sauter uniquement les scripts commençant par OP_RETURN ou de plus de 10 000 octets. Le change et les versions témoin inconnues comptent. Chaque sortie reçoit au plus un actif. Les actifs en excédent sont détruits.
+In every other case, including repeated, misplaced or unknown markers, apply the ordinary transfer rule. Match asset-bearing inputs in input order to outputs in ascending VOUT order. Skip only scripts beginning with OP_RETURN or exceeding 10,000 bytes. Change outputs and unknown witness versions count. Each output receives at most one asset. Any excess assets are destroyed.
 
-## Confirmation et réorganisation
+## Confirmations and reorganizations
 
-Traiter les transactions dans l’ordre du bloc, descendants compris. Séparer l’état courant du préfixe confirmé à six blocs. Le portefeuille doit exclure tout porteur confirmé déjà dépensé dans la vue courante. En cas de changement de branche, repartir de l’ancêtre commun, y compris si la chaîne repasse sous H.
+Process transactions in block order, including descendants in the same block. Track the current state separately from the chain prefix with six confirmations. A wallet must exclude confirmed outputs already spent in the current view. On a branch change, resume from the common ancestor, even if the chain falls below H.
 
-## Comparaison des indexeurs
+## Comparing indexers
 
-Comparer à réseau, laboratoire, hauteur et hash de bloc identiques. L’état canonique v1 ordonne les programmes par octets et encode les hash dans l’ordre hexadécimal RPC. Il associe à chaque origine son score et sa position ou sa destruction. L’empreinte SHA-256 du flux sert à comparer les implémentations. Les vecteurs se trouvent dans `tests/canonical_vectors.py` et `tests/rust_rarity.py`.
+Compare states only when the network, scope, height and block hash agree. Canonical v1 encoding sorts witness programs by byte value and uses RPC hexadecimal order for hashes. Each origin is paired with its score and either its current location or its destruction record. Compare the SHA-256 digests of the encoded streams.
+
+The development suite includes `tests/canonical_vectors.py` and `tests/rust_rarity.py`. The public reader package includes its own [registry tests](../mainnet/checks.py).

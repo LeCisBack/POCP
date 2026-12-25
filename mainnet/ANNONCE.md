@@ -1,11 +1,9 @@
-# POCP v1 · lancement du registre public Bitcoin
+# POCP v1 · Public registry launch
 
-La hauteur a été choisie après extraction du bloc. Le lecteur reconstitue donc le registre rétroactivement depuis ce bloc.
+The POCP v1 registry starts at **Bitcoin mainnet block 981,612, inclusive**. The block height determines eligibility. The starting block had already been mined when it was selected, so the reader reconstructs the registry retroactively. The registry begins empty, with no preallocation or assets carried over from test networks.
 
-Le registre public POCP v1 prend pour point de départ le bloc Bitcoin mainnet **981 612 inclus**. La hauteur fait foi, sans date garantie. Le registre commence vide, sans préallocation et sans report des réseaux de test.
+A P2WPKH origin may have received funds before launch. Its initialization transaction must be included at or after block 981,612 and meet the POCP v1 rules, including a minimum rarity score of **40.00 bits**. Operations require six confirmations. At block 981,617, operations in the starting block first reach that threshold.
 
-Une origine P2WPKH peut avoir reçu ses fonds avant cette hauteur. Sa transaction d’initialisation doit être incluse au plus tôt au bloc 981 612 et respecter les règles POCP v1, dont le seuil de 40,00 bits. Une opération est confirmée à six confirmations. Le bloc 981 617 est le premier sommet permettant de confirmer les opérations du bloc de départ.
+Bitcoin network fees are real. Rarity does not set a market price. An ordinary Bitcoin wallet may spend an output without recognizing the POCP asset it carries. The public reader verifies registry state but cannot protect outputs in other wallets.
 
-La rareté ne fixe aucun prix. Les frais Bitcoin sont réels. Les portefeuilles Bitcoin ordinaires peuvent dépenser une sortie porteuse sans reconnaître son rôle dans POCP. Le lecteur public est un outil de vérification. Il ne protège pas les sorties d’un portefeuille tiers.
-
-Le protocole et les règles de calcul figurent dans protocol/SPECIFICATION.md et protocol/RARITY.md. Pour comparer deux registres, vérifier la même branche, la même hauteur et la même empreinte d’état.
+See the [protocol specification](../protocol/SPECIFICATION.md) and [rarity rules](../protocol/RARITY.md). To compare registries, first check that both readers are on the same branch at the same height, then compare their state digests.

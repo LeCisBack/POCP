@@ -26,23 +26,23 @@ def require(ok,reason):
 
 def rpc(method,*args):
     require(method in ALLOWED and all(type(x) is int and x>=0 or
-           isinstance(x,str) and re.fullmatch('[a-f0-9]{64}',x) for x in args),"RPC refusé")
+           isinstance(x,str) and re.fullmatch('[a-f0-9]{64}',x) for x in args),"RPC request denied")
     require(HOME.resolve()==HOME and HOME.stat().st_uid==os.getuid() and not HOME.stat().st_mode&0o077
             and (HOME/"pocp.conf").resolve()==HOME/"pocp.conf" and (HOME/"pocp.conf").read_bytes()==(ROOT/"mainnet/pocp.conf").read_bytes(),
-            "Configuration locale différente")
+            "Local configuration mismatch")
     p=subprocess.run([CLI,"-chain=main",f"-datadir={HOME}","-conf=pocp.conf",
         "-rpcconnect=127.0.0.1","-rpcport=39832","-rpcclienttimeout=120",method,*map(str,args)],
         capture_output=True,timeout=125)
-    require(p.returncode==0,"Bitcoin Core indisponible pour "+method)
+    require(p.returncode==0,"Bitcoin Core unavailable for "+method)
     if method=="getblockhash":
         h=p.stdout.decode().strip()
-        require(re.fullmatch("[0-9a-f]{64}",h),"Hash invalide")
+        require(re.fullmatch("[0-9a-f]{64}",h),"Invalid hash")
         return h
     return json.loads(p.stdout)
 
 def status(call):
     info=call("getblockchaininfo")
-    require(info["chain"]=="main" and call("getblockhash",0)==GENESIS,"Mauvais réseau")
+    require(info["chain"]=="main" and call("getblockhash",0)==GENESIS,"Wrong network")
     net=call("getnetworkinfo")
     h=info["blocks"]
     synced=(not info["initialblockdownload"] and h==info["headers"] and net["networkactive"]
@@ -68,7 +68,7 @@ def load(db,h):
     data=db.execute("SELECT body FROM blocks WHERE height<=? AND body IS NOT NULL ORDER BY height DESC LIMIT 1",(h,)).fetchone()
     state=unpack(data[0]) if data else State()
     block,expected=db.execute("SELECT hash,digest FROM blocks WHERE height=?",(h,)).fetchone()
-    require(digest(state,GENESIS,SCOPE,h,block)==expected,"État local incohérent")
+    require(digest(state,GENESIS,SCOPE,h,block)==expected,"Inconsistent local state")
     return state
 
 def snapshot(db,h,state,tip):
@@ -81,7 +81,7 @@ def snapshot(db,h,state,tip):
 
 def sync(db,call):
     info=status(call)
-    require(info["synced"],"Synchronisation Bitcoin incomplète")
+    require(info["synced"],"Bitcoin synchronization incomplete")
     high=info["blocks"]
     db.execute("CREATE TABLE IF NOT EXISTS blocks(height INTEGER PRIMARY KEY,hash TEXT UNIQUE,digest TEXT,body BLOB)")
     db.execute("CREATE TABLE IF NOT EXISTS scope(id TEXT PRIMARY KEY)")
@@ -89,15 +89,15 @@ def sync(db,call):
         db.execute("BEGIN IMMEDIATE")
         key=f"{GENESIS}/{H}/{RULE_SHA256}/v1"
         db.execute("INSERT OR IGNORE INTO scope VALUES (?)",(key,))
-        require(db.execute("SELECT id FROM scope").fetchall()==[(key,)],"Registre incompatible")
+        require(db.execute("SELECT id FROM scope").fetchall()==[(key,)],"Incompatible registry")
         last,count=db.execute("SELECT max(height),count(*) FROM blocks").fetchone()
-        require(not count or last-H+1==count and db.execute("SELECT min(height) FROM blocks").fetchone()[0]==H,"Historique incomplet")
+        require(not count or last-H+1==count and db.execute("SELECT min(height) FROM blocks").fetchone()[0]==H,"Incomplete history")
         cursor=min(last or H-1,high)
         while cursor>=H:
             if db.execute("SELECT hash FROM blocks WHERE height=?",(cursor,)).fetchone()[0]==call("getblockhash",cursor):break
             cursor-=1
         db.execute("DELETE FROM blocks WHERE height>?",(cursor,))
-        require(cursor+1>info["pruneheight"] or cursor==high,"Historique élagué, réindexation nécessaire")
+        require(cursor+1>info["pruneheight"] or cursor==high,"Required history pruned. Reindex with full history.")
         current=load(db,cursor)
         parent=call("getblockhash",cursor)
         for h in range(cursor+1,high+1):
@@ -105,16 +105,16 @@ def sync(db,call):
             raw=call("getblock",block,3)
             require(raw["height"]==h and raw["hash"]==block and raw["previousblockhash"]==parent
                     and raw["confirmations"]>0 and raw["nTx"]==len(raw["tx"]) and raw["tx"]
-                    and "coinbase" in raw["tx"][0]["vin"][0],"Bloc incohérent")
+                    and "coinbase" in raw["tx"][0]["vin"][0],"Inconsistent block")
             before=current.copy()
             for tx in _decode_block(raw).transactions:
                 transition(current,tx,mainnet_rarity)
             db.execute("INSERT INTO blocks VALUES(?,?,?,?)",(h,block,digest(current,GENESIS,SCOPE,h,block),
                        pack(current) if before!=current else None))
             parent=block
-        require(parent==info["block_hash"]==call("getblockhash",high),"Branche modifiée")
+        require(parent==info["block_hash"]==call("getblockhash",high),"Chain branch changed")
         final=status(call)
-        require(final["synced"] and final["block_hash"]==parent and final["blocks"]==high,"Sommet modifié")
+        require(final["synced"] and final["block_hash"]==parent and final["blocks"]==high,"Chain tip changed")
         return dict(**final,current=snapshot(db,high,current,current),
                     confirmed=snapshot(db,high-5,load(db,high-5),current))
 
@@ -122,11 +122,11 @@ def main():
     import argparse
     parser=argparse.ArgumentParser()
     group=parser.add_mutually_exclusive_group()
-    group.add_argument("--watch",action="store_true",help="Actualiser toutes les 30 secondes")
-    group.add_argument("--index",action="store_true",help="Relecture explicite de la chaîne")
+    group.add_argument("--watch",action="store_true",help="Refresh every 30 seconds")
+    group.add_argument("--index",action="store_true",help="Replay the chain once")
     args=parser.parse_args()
     os.umask(0o077)
-    require(verify_table_scores()==8727,"Table invalide")
+    require(verify_table_scores()==8727,"Invalid rarity table")
     if args.index or args.watch:
         db=sqlite3.connect(HOME/"registry-v1.sqlite")
         try:

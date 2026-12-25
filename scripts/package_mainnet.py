@@ -6,7 +6,7 @@ from zipfile import ZIP_DEFLATED,ZipFile,ZipInfo
 ROOT=Path(__file__).resolve().parents[1]
 FILES=["POCP Mainnet.command"]+"""
 mainnet/__init__.py mainnet/registry.py mainnet/checks.py mainnet/README.md
-mainnet/ANNONCE.md mainnet/pocp.conf mainnet/LICENSE-2.0.txt
+README.md LICENSE mainnet/ANNONCE.md mainnet/pocp.conf mainnet/LICENSE-2.0.txt
 indexer/store.py indexer/canonical.py indexer/core_regtest.py indexer/prototype.py
 protocol/local_markers.py protocol/initialization_reference.py protocol/rarity_reference.py
 protocol/regle-bip39-5plus-o0-v3.json protocol/SPECIFICATION.md protocol/RARITY.md

@@ -1,14 +1,15 @@
 # POCP · Proof of Computing Power
 
-Registre public expérimental sur Bitcoin mainnet, à partir du **bloc 981 612 inclus**. Le point de départ a été choisi après extraction du bloc. Le lecteur reconstruit les opérations depuis cette hauteur et distingue les états courant et confirmé à six confirmations.
+POCP is an experimental registry built on Bitcoin. Its public reader reconstructs the registry from **Bitcoin mainnet block 981,612**, including that block. The starting height was selected after the block was mined.
 
-- [Annonce de lancement](mainnet/ANNONCE.md)
-- [Installation du lecteur et vérifications](mainnet/README.md)
-- [Règles de création, transfert et destruction](protocol/SPECIFICATION.md)
-- [Calcul du score de rareté](protocol/RARITY.md)
+The reader follows each asset from its origin to the Bitcoin output that currently carries it. It reports both the latest state and the state at six confirmations.
 
-Ce dépôt contient un lecteur en version candidate. Il ne signe aucune transaction et ne protège pas les sorties de votre portefeuille. Le score de rareté ne garantit aucune valeur marchande.
+- [Launch announcement](mainnet/ANNONCE.md)
+- [Install and run the reader on macOS](mainnet/README.md)
+- [Registry rules and transaction formats](protocol/SPECIFICATION.md)
+- [How rarity scores are calculated](protocol/RARITY.md)
+- [Download the English release candidate](https://github.com/LeCisBack/POCP/releases/tag/v1.0.0-rc.2)
 
-## English
+**Wallet warning.** An ordinary Bitcoin wallet can spend an output carrying a POCP asset without recognizing it. This read-only release candidate cannot protect wallet outputs, sign transactions or broadcast them. A rarity score does not guarantee market value.
 
-Experimental public POCP registry on Bitcoin mainnet, starting at **block 981,612 inclusive**. The starting height was chosen after the block was mined. The read-only release candidate replays the chain from that height and reports current and six-confirmation states separately. It does not sign transactions or protect wallet outputs. Rarity does not guarantee market value.
+Original code is licensed under [Apache 2.0](LICENSE).
